@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+public/assets/**
+!public/assets/svgs
+!public/assets/svgs/**
+storage/logs/*

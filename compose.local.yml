@@ -1,0 +1,51 @@
+name: ruff-panel-local
+services:
+  database:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: panel
+      MARIADB_USER: pterodactyl
+      MARIADB_PASSWORD: ${RUFF_DB_PASSWORD:?Set RUFF_DB_PASSWORD using the local setup instructions}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - database:/var/lib/mysql
+  cache:
+    image: redis:7-alpine
+  panel:
+    build: .
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      RUFF_CURSEFORGE_API_KEY: ${RUFF_CURSEFORGE_API_KEY:-}
+      APP_NAME: Ruff Panel
+      APP_ENV: production
+      APP_DEBUG: "false"
+      RECAPTCHA_ENABLED: "false" # Loopback test stack only.
+      APP_ENVIRONMENT_ONLY: "true"
+      APP_KEY: ${RUFF_APP_KEY:?Set RUFF_APP_KEY using the local setup instructions}
+      HASHIDS_SALT: ${RUFF_HASHIDS_SALT:?Set RUFF_HASHIDS_SALT using the local setup instructions}
+      APP_URL: http://127.0.0.1:8080
+      DB_HOST: database
+      DB_DATABASE: panel
+      DB_USERNAME: pterodactyl
+      DB_PASSWORD: ${RUFF_DB_PASSWORD:?Set RUFF_DB_PASSWORD using the local setup instructions}
+      REDIS_HOST: cache
+      CACHE_DRIVER: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      MAIL_MAILER: log
+    volumes:
+      - panel-var:/app/var
+    depends_on:
+      database:
+        condition: service_healthy
+      cache:
+        condition: service_started
+volumes:
+  database:
+  panel-var:
